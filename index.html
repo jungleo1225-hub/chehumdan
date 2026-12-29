@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>쿠팡체험단 가격순</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#f4f5f7;--card:#fff;--ink:#1a1b1e;--sub:#6b7280;--line:#e5e7eb;--brand:#2b7fff;--go:#16a34a;--goBg:#e9f9ef;--off:#9ca3af}
+body{font-family:-apple-system,"Malgun Gothic",sans-serif;background:var(--bg);color:var(--ink);padding-bottom:40px}
+.wrap{max-width:720px;margin:0 auto;padding:0 14px}
+header{background:linear-gradient(135deg,#2b7fff,#4f46e5);color:#fff;padding:22px 0 18px}
+header .wrap{display:flex;flex-direction:column;gap:4px}
+h1{font-size:21px;font-weight:800}
+.sub{font-size:12.5px;opacity:.9}
+.stats{display:flex;gap:8px;margin-top:12px}
+.stat{background:rgba(255,255,255,.16);border-radius:12px;padding:9px 13px;flex:1}
+.stat b{font-size:20px;font-weight:800;display:block;line-height:1.1}
+.stat span{font-size:11px;opacity:.9}
+.controls{position:sticky;top:0;z-index:10;background:var(--bg);padding:12px 0 8px}
+.search{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:11px 14px;font-size:15px;outline:none}
+.search:focus{border-color:var(--brand)}
+.row{display:flex;gap:8px;margin-top:9px;flex-wrap:wrap;align-items:center}
+select{border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13px;background:#fff}
+.toggle{display:flex;align-items:center;gap:6px;font-size:13px;margin-left:auto;cursor:pointer;background:#fff;border:1.5px solid var(--line);border-radius:10px;padding:7px 11px}
+.toggle.on{border-color:var(--go);background:var(--goBg);color:var(--go);font-weight:700}
+.chips{display:flex;gap:7px;overflow-x:auto;padding:4px 0 2px}
+.chip{white-space:nowrap;border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:6px 13px;font-size:12.5px;cursor:pointer;color:var(--sub)}
+.chip.on{background:var(--ink);color:#fff;border-color:var(--ink);font-weight:700}
+.count{font-size:12px;color:var(--sub);margin:10px 2px 6px}
+.list{display:flex;flex-direction:column;gap:9px}
+.item{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:13px 15px;display:flex;gap:12px;align-items:center}
+.item.soldout{opacity:.52}
+.rank{font-size:12px;color:var(--off);font-weight:700;width:22px;text-align:center;flex-shrink:0}
+.body{flex:1;min-width:0}
+.name{font-size:14px;font-weight:600;line-height:1.35;margin-bottom:5px}
+.meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.price{font-size:17px;font-weight:800}
+.btag{font-size:11px;color:var(--sub);background:#f3f4f6;border-radius:6px;padding:2px 7px}
+.badge{font-size:11.5px;font-weight:700;border-radius:999px;padding:3px 9px;flex-shrink:0}
+.badge.go{color:var(--go);background:var(--goBg)}
+.badge.no{color:var(--off);background:#f3f4f6}
+.empty{text-align:center;color:var(--sub);padding:40px 0}
+.err{text-align:center;color:#b91c1c;padding:30px 14px;font-size:14px;line-height:1.6}
+footer{margin-top:22px;font-size:11.5px;color:var(--sub);line-height:1.7;text-align:center}
+</style></head><body>
+<header><div class="wrap">
+<h1>🧪 쿠팡체험단 가격순</h1>
+<div class="sub" id="ts">불러오는 중…</div>
+<div class="stats">
+<div class="stat"><b id="sTotal">–</b><span>전체 상품</span></div>
+<div class="stat"><b id="sAvail">–</b><span>신청 가능</span></div>
+<div class="stat"><b id="sMin">–</b><span>최저가(원)</span></div>
+</div></div></header>
+<div class="wrap">
+<div class="controls">
+<input class="search" id="q" placeholder="상품명·브랜드 검색">
+<div class="row">
+<select id="sort"><option value="priceAsc">낮은 가격순</option><option value="priceDesc">높은 가격순</option><option value="couponDesc">쿠폰 많은순</option></select>
+<div class="toggle" id="availOnly"><span>✅ 신청 가능만</span></div>
+</div>
+<div class="chips" id="chips"></div>
+</div>
+<div class="count" id="count"></div>
+<div class="list" id="list"></div>
+<footer>잔여쿠폰·가격은 수시로 바뀌니 실제 신청 시 앱에서 다시 확인하세요.<br>'품절'은 잔여쿠폰 0개(쿠폰 소진) 상품입니다.</footer>
+</div>
+<script>
+const $=i=>document.getElementById(i);
+let DATA=[],brand="전체",availOnly=false;
+function brandOf(n){
+  const B=[["설화수","설화수"],["프리메라","프리메라"],["헤라","헤라"],["숨37","숨37도"],["빌리프","빌리프"],["비오템","비오템"],["더후","더후"],["키엘","키엘"],["오휘","오휘"],["미우미우","미우미우"],["조말론","조말론런던"],["랑콤","랑콤"]];
+  for(const [k,l] of B){ if(n.startsWith(k)) return l; }
+  return "기타";
+}
+function esc(s){return s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}
+async function load(){
+  try{
+    const r=await fetch('./data.json?t='+Date.now(),{cache:'no-store'});
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    const j=await r.json();
+    const items=Array.isArray(j)?j:(j.items||[]);
+    DATA=items.map(d=>({name:d.name,price:d.price,coupon:d.coupon||0,brand:d.brand||brandOf(d.name)}));
+    $('ts').textContent=(j.updated?j.updated+' 기준':'')+' · 상품 '+DATA.length+'개';
+    $('sTotal').textContent=DATA.length;
+    $('sAvail').textContent=DATA.filter(d=>d.coupon>0).length;
+    $('sMin').textContent=DATA.length?Math.min(...DATA.map(d=>d.price)).toLocaleString():0;
+    buildChips(); render();
+  }catch(e){
+    $('list').innerHTML='<div class="err">데이터를 불러오지 못했어요.<br>('+esc(String(e.message||e))+')<br>아직 목록을 올리지 않았거나, 이번 기수에 체험단이 안 열렸을 수 있어요.</div>';
+    $('ts').textContent='불러오기 실패';
+  }
+}
+function buildChips(){
+  const order=["전체","헤라","설화수","프리메라","숨37도","빌리프","비오템","더후","키엘","오휘","미우미우","조말론런던","랑콤","기타"];
+  const present=new Set(DATA.map(d=>d.brand));
+  const box=$('chips'); box.innerHTML='';
+  order.filter(b=>b==="전체"||present.has(b)).forEach(b=>{
+    const n=b==="전체"?DATA.length:DATA.filter(d=>d.brand===b).length;
+    const el=document.createElement('div');el.className='chip'+(b===brand?' on':'');el.dataset.b=b;el.textContent=b+' '+n;
+    el.onclick=()=>{brand=b;document.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c.dataset.b===b));render()};
+    box.appendChild(el);
+  });
+}
+function render(){
+  const q=$('q').value.trim().toLowerCase();
+  let rows=DATA.filter(d=>(brand==="전체"||d.brand===brand)&&(!availOnly||d.coupon>0)&&(!q||d.name.toLowerCase().includes(q)||d.brand.toLowerCase().includes(q)));
+  const s=$('sort').value;
+  rows.sort((a,b)=>s==="priceDesc"?b.price-a.price:s==="couponDesc"?(b.coupon-a.coupon)||(a.price-b.price):a.price-b.price);
+  $('count').textContent=rows.length+'개 상품';
+  const L=$('list');
+  if(!rows.length){L.innerHTML='<div class="empty">조건에 맞는 상품이 없어요.</div>';return}
+  L.innerHTML=rows.map((d,i)=>{const go=d.coupon>0;return `<div class="item${go?'':' soldout'}"><div class="rank">${i+1}</div><div class="body"><div class="name">${esc(d.name)}</div><div class="meta"><span class="price">${d.price.toLocaleString()}원</span><span class="btag">${esc(d.brand)}</span></div></div><div class="badge ${go?'go':'no'}">${go?'쿠폰 '+d.coupon+'개':'품절'}</div></div>`}).join('');
+}
+$('q').addEventListener('input',render);
+$('sort').addEventListener('change',render);
+$('availOnly').onclick=()=>{availOnly=!availOnly;$('availOnly').classList.toggle('on',availOnly);render()};
+load();
+</script></body></html>
